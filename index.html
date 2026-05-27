@@ -1351,7 +1351,7 @@ try {
 
 
   // ── Llamada al backend local (sin CORS, sin API key) ──────
-  const resp = await fetch('http://localhost:3000/api/generar-planeacion', {
+  const resp = await fetch('/api/generar-planeacion', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -1429,6 +1429,116 @@ function renderResult(plan) {
   document.getElementById('result-wrap').style.display = 'block';
   document.getElementById('result-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+function buildTableHTML(plan, fechaStr) {
+  const fecha = fechaStr || (plan.fecha ? new Date(plan.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' }) : '—');
+  const e1 = plan.exp1 || {};
+  const e2 = plan.exp2 || {};
+  return `
+    <table class="plan-table">
+      <tr><th colspan="2" class="center">TAQUITITAN JARDÍN INFANTIL MONTESSORI &nbsp;|&nbsp; AÑO 2026</th></tr>
+      <tr><td class="lbl">Fecha</td><td>${esc(fecha)}</td></tr>
+      <tr><td class="lbl">Nivel</td><td>${esc(plan.nivel || '—')}</td></tr>
+      <tr><td class="lbl">Docente</td><td>Jesli Agudelo Zambrano</td></tr>
+    </table>
+    <div class="exp-heading">Experiencia 1 — Mañana</div>
+    <table class="plan-table">
+      <tr><td class="lbl">Nombre de la experiencia</td><td>${esc(e1.nombre || '—')}</td></tr>
+      <tr><td class="lbl">Intencionalidad</td><td>${esc(e1.intencionalidad || '—')}</td></tr>
+      <tr><td class="lbl">Ejes de trabajo pedagógicos</td><td>${esc(e1.ejes || '—')}</td></tr>
+      <tr><td class="lbl">Recursos</td><td>${esc(e1.recursos || '—')}</td></tr>
+      <tr><td class="lbl">Prácticas de cuidado</td><td>${esc(e1.cuidado || '—')}</td></tr>
+      <tr><td class="lbl">Desarrollo de la experiencia</td><td>${esc(e1.desarrollo || '—')}</td></tr>
+      <tr><td class="lbl">Observación y seguimiento</td><td>${esc(e1.observacion || '—')}</td></tr>
+      <tr><td class="lbl">Reflexión pedagógica</td><td>${esc(e1.reflexion || '—')}</td></tr>
+    </table>
+    <table class="plan-table" style="margin:8px 0;">
+      <tr class="descanso-row"><td>🌙 DESCANSO</td></tr>
+    </table>
+    <div class="exp-heading two">Experiencia 2 — Tarde</div>
+    <table class="plan-table">
+      <tr><td class="lbl">Nombre de la experiencia</td><td>${esc(e2.nombre || '—')}</td></tr>
+      <tr><td class="lbl">Intencionalidad</td><td>${esc(e2.intencionalidad || '—')}</td></tr>
+      <tr><td class="lbl">Ejes de trabajo pedagógicos</td><td>${esc(e2.ejes || '—')}</td></tr>
+      <tr><td class="lbl">Recursos</td><td>${esc(e2.recursos || '—')}</td></tr>
+      <tr><td class="lbl">Prácticas de cuidado</td><td>${esc(e2.cuidado || '—')}</td></tr>
+      <tr><td class="lbl">Desarrollo de la experiencia</td><td>${esc(e2.desarrollo || '—')}</td></tr>
+      <tr><td class="lbl">Observación y seguimiento</td><td>${esc(e2.observacion || '—')}</td></tr>
+      <tr><td class="lbl">Reflexión pedagógica</td><td>${esc(e2.reflexion || '—')}</td></tr>
+    </table>`;
+}
+
+// ─── GUARDAR ─────────────────────────────
+function guardarPlaneacion() {
+  if (!APP.currentPlan) { showToast('Nada que guardar', 'error'); return; }
+  const exists = APP.planeaciones.findIndex(p => p.id === APP.currentPlan.id);
+  if (exists === -1) APP.planeaciones.unshift(APP.currentPlan);
+  else APP.planeaciones[exists] = APP.currentPlan;
+  savePlanes();
+  updateStats();
+  renderRecent();
+  showToast('Planeación guardada', 'success');
+}
+
+// ─── IMPRIMIR ─────────────────────────────
+function imprimirPlaneacion() { window.print(); }
+
+// ─── COPIAR ──────────────────────────────
+function copiarTexto() {
+  if (!APP.currentPlan) return;
+  const p  = APP.currentPlan;
+  const e1 = p.exp1 || {};
+  const e2 = p.exp2 || {};
+  const fecha = p.fecha ? new Date(p.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' }) : '—';
+  const txt = `TAQUITITAN JARDÍN INFANTIL MONTESSORI — 2026\nFecha: ${fecha} | Nivel: ${p.nivel} | Docente: Jesli Agudelo Zambrano\n\n=== EXPERIENCIA 1 ===\nNombre: ${e1.nombre}\nIntencionalidad: ${e1.intencionalidad}\nEjes: ${e1.ejes}\nRecursos: ${e1.recursos}\nPrácticas de cuidado: ${e1.cuidado}\nDesarrollo: ${e1.desarrollo}\nObservación: ${e1.observacion}\nReflexión: ${e1.reflexion}\n\n--- DESCANSO ---\n\n=== EXPERIENCIA 2 ===\nNombre: ${e2.nombre}\nIntencionalidad: ${e2.intencionalidad}\nEjes: ${e2.ejes}\nRecursos: ${e2.recursos}\nPrácticas de cuidado: ${e2.cuidado}\nDesarrollo: ${e2.desarrollo}\nObservación: ${e2.observacion}\nReflexión: ${e2.reflexion}`;
+  navigator.clipboard.writeText(txt).then(() => showToast('Texto copiado al portapapeles', 'success'));
+}
+
+// ─── TOAST ───────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'toast show ' + type;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ─── UTILS ───────────────────────────────
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── KEYBOARD ────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ─── BOOT ────────────────────────────────
+(function boot() {
+  loadStorage();
+
+  // Fecha en header dashboard
+  const days   = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const now    = new Date();
+  document.getElementById('fecha-hoy').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} de ${months[now.getMonth()]} de ${now.getFullYear()}`;
+
+  // Fecha por defecto en formulario
+  document.getElementById('f-fecha').valueAsDate = now;
+
+  // Chips toggle
+  document.querySelectorAll('.chips .chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('on'));
+  });
+
+  updateStats();
+  renderRecent();
+  renderHistorial();
+})();
+</script>
+</body>
+</html>
 
 function buildTableHTML(plan, fechaStr) {
   const fecha = fechaStr || (plan.fecha ? new Date(plan.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' }) : '—');
